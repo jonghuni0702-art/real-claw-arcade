@@ -1,0 +1,52 @@
+{
+  "source": "Microsoft Rocketbox Avatar Library: Male_Adult_17 avatar and motion-capture clips (MIT License, see LICENSE-Rocketbox.txt)",
+  "converted": "FBX -> GLB with three.js FBXLoader + GLTFExporter (tools/browser/avatar/build_avatar.html); textures 2048 TGA -> 1024/512 JPEG (tools/browser/avatar/textures.py); roughness from the specular maps",
+  "height": 1.81,
+  "textures": {
+    "base": "player/m022_",
+    "parts": [
+      "body",
+      "head"
+    ],
+    "maps": [
+      "color",
+      "normal",
+      "rough"
+    ],
+    "sizes": [
+      1024,
+      512
+    ]
+  },
+  "clips": {
+    "idle": {
+      "file": "m_idle_neutral_01",
+      "duration": 11.6667,
+      "speed": 0
+    },
+    "walk": {
+      "file": "m_walk_neutral_02",
+      "duration": 1.0667,
+      "speed": 1.3484,
+      "phase": 0.1917
+    },
+    "walkFast": {
+      "file": "m_walk_fast_01",
+      "duration": 1.0667,
+      "speed": 1.4954,
+      "phase": 0.6833
+    },
+    "jog": {
+      "file": "m_run_slow_01",
+      "duration": 0.7667,
+      "speed": 2.4106,
+      "phase": 0.7417
+    },
+    "run": {
+      "file": "m_run_neutral",
+      "duration": 0.7667,
+      "speed": 3.0747,
+      "phase": 0.2583
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "real-claw-arcade-server",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev-relay": "node tools/dev-relay.mjs public 8787"
+  },
+  "type": "module"
+}

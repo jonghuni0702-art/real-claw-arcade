@@ -1,0 +1,307 @@
+{
+ "version": 1,
+ "note": "Real slime recordings (downloaded by the project owner; file names follow Pixabay downloads: artist-title-id.mp3). Slices are cut at runtime; nothing is synthesized.",
+ "files": {
+  "squish5": {
+   "src": "floraphonic-slime-squish-5-218569.mp3"
+  },
+  "jello": {
+   "src": "freesound_community-spaghetti-jello-combo-swish-30982.mp3"
+  },
+  "gore": {
+   "src": "freesound_community-squishy-gore-68088.mp3"
+  },
+  "asmr": {
+   "src": "tara0306-slime-asmr-377358.mp3"
+  },
+  "slime": {
+   "src": "u_4qjnlkk9yn-slime-635019.mp3"
+  },
+  "water": {
+   "src": "u_suxeprk67p-slime-water-4-381260.mp3"
+  },
+  "impact": {
+   "src": "universfield-slime-impact-352473.mp3"
+  }
+ },
+ "slices": {
+  "squish": [
+   {
+    "f": "squish5",
+    "t0": 0.03,
+    "t1": 0.46,
+    "gain": 0.382
+   },
+   {
+    "f": "gore",
+    "t0": 0.32,
+    "t1": 0.61,
+    "gain": 0.745
+   },
+   {
+    "f": "gore",
+    "t0": 0.58,
+    "t1": 0.88,
+    "gain": 1.055
+   },
+   {
+    "f": "gore",
+    "t0": 0.99,
+    "t1": 1.31,
+    "gain": 0.444
+   },
+   {
+    "f": "gore",
+    "t0": 1.59,
+    "t1": 1.88,
+    "gain": 0.971
+   },
+   {
+    "f": "gore",
+    "t0": 2.54,
+    "t1": 2.81,
+    "gain": 0.635
+   },
+   {
+    "f": "gore",
+    "t0": 3.13,
+    "t1": 3.32,
+    "gain": 0.835
+   },
+   {
+    "f": "gore",
+    "t0": 4.18,
+    "t1": 4.54,
+    "gain": 1.394
+   },
+   {
+    "f": "gore",
+    "t0": 5.12,
+    "t1": 5.54,
+    "gain": 1.026
+   },
+   {
+    "f": "gore",
+    "t0": 5.91,
+    "t1": 6.25,
+    "gain": 1.953
+   },
+   {
+    "f": "gore",
+    "t0": 6.44,
+    "t1": 6.75,
+    "gain": 1.598
+   },
+   {
+    "f": "gore",
+    "t0": 10.05,
+    "t1": 10.32,
+    "gain": 0.705
+   },
+   {
+    "f": "gore",
+    "t0": 11.6,
+    "t1": 11.87,
+    "gain": 0.447
+   },
+   {
+    "f": "gore",
+    "t0": 12.03,
+    "t1": 12.25,
+    "gain": 2.122
+   },
+   {
+    "f": "gore",
+    "t0": 12.7,
+    "t1": 13.1,
+    "gain": 0.89
+   },
+   {
+    "f": "gore",
+    "t0": 15.09,
+    "t1": 15.27,
+    "gain": 2.296
+   },
+   {
+    "f": "gore",
+    "t0": 15.25,
+    "t1": 15.7,
+    "gain": 1.007
+   },
+   {
+    "f": "gore",
+    "t0": 16.12,
+    "t1": 16.5,
+    "gain": 1.615
+   },
+   {
+    "f": "slime",
+    "t0": 0.51,
+    "t1": 0.94,
+    "gain": 1.224
+   },
+   {
+    "f": "slime",
+    "t0": 1.1,
+    "t1": 1.42,
+    "gain": 0.665
+   },
+   {
+    "f": "slime",
+    "t0": 4.37,
+    "t1": 4.67,
+    "gain": 4.337
+   },
+   {
+    "f": "slime",
+    "t0": 4.87,
+    "t1": 5.07,
+    "gain": 4.502
+   }
+  ],
+  "squelch": [
+   {
+    "f": "slime",
+    "t0": 3.4,
+    "t1": 4.22,
+    "gain": 1.777
+   },
+   {
+    "f": "slime",
+    "t0": 5.41,
+    "t1": 6.25,
+    "gain": 1.919
+   },
+   {
+    "f": "slime",
+    "t0": 6.19,
+    "t1": 7.68,
+    "gain": 1.556
+   },
+   {
+    "f": "slime",
+    "t0": 7.63,
+    "t1": 8.38,
+    "gain": 5.942
+   }
+  ],
+  "click": [
+   {
+    "f": "asmr",
+    "t0": 2.23,
+    "t1": 2.32,
+    "gain": 5.923
+   },
+   {
+    "f": "asmr",
+    "t0": 3.67,
+    "t1": 3.76,
+    "gain": 2.962
+   },
+   {
+    "f": "asmr",
+    "t0": 5.45,
+    "t1": 5.54,
+    "gain": 5.286
+   },
+   {
+    "f": "asmr",
+    "t0": 9.41,
+    "t1": 9.5,
+    "gain": 4.061
+   },
+   {
+    "f": "asmr",
+    "t0": 20.13,
+    "t1": 20.22,
+    "gain": 3.627
+   },
+   {
+    "f": "asmr",
+    "t0": 26.27,
+    "t1": 26.36,
+    "gain": 5.088
+   },
+   {
+    "f": "asmr",
+    "t0": 36.84,
+    "t1": 36.93,
+    "gain": 5.356
+   }
+  ],
+  "water": [
+   {
+    "f": "water",
+    "t0": 1.46,
+    "t1": 1.89,
+    "gain": 2.045
+   },
+   {
+    "f": "water",
+    "t0": 2.87,
+    "t1": 3.19,
+    "gain": 2.053
+   },
+   {
+    "f": "water",
+    "t0": 4.11,
+    "t1": 4.48,
+    "gain": 1.921
+   },
+   {
+    "f": "water",
+    "t0": 5.57,
+    "t1": 5.96,
+    "gain": 3.431
+   },
+   {
+    "f": "water",
+    "t0": 6.95,
+    "t1": 7.15,
+    "gain": 2.022
+   },
+   {
+    "f": "water",
+    "t0": 7.08,
+    "t1": 7.4,
+    "gain": 2.022
+   },
+   {
+    "f": "water",
+    "t0": 8.29,
+    "t1": 8.84,
+    "gain": 2.918
+   },
+   {
+    "f": "water",
+    "t0": 9.62,
+    "t1": 10.1,
+    "gain": 3.101
+   }
+  ],
+  "impact": [
+   {
+    "f": "impact",
+    "t0": 0.04,
+    "t1": 1.05,
+    "gain": 0.551
+   }
+  ],
+  "stream_sticky": [
+   {
+    "f": "asmr",
+    "t0": 0.3,
+    "t1": 40.2,
+    "gain": 4.265
+   }
+  ],
+  "stream_wet": [
+   {
+    "f": "jello",
+    "t0": 0.1,
+    "t1": 14.3,
+    "gain": 6.968
+   }
+  ]
+ }
+}

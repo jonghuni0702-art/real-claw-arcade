@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>REAL CLAW ARCADE</title>
+    <meta name="claude:search" content="A playable 3D claw machine arcade built with Three.js and Rapier physics. Walk around a neon-lit arcade as a hoodie-wearing character in first or third person, insert coins and steer a three-prong claw to grab plush toys or numbered keys for reward lockers, or time the PUSH button on a rotating prize machine as plush toys circle past. Also known as a UFO catcher or crane game." />
+    <link rel="stylesheet" href="./src/styles.css" />
+    <!-- 1.5: start-up guard (plain script, runs before the game modules). Logs the
+         browser's capabilities, loads the import-map polyfill on browsers without
+         import maps (Safari < 16.4), and shows the reason + a retry button if the
+         game code cannot load, instead of an endless loading screen. -->
+    <script>
+      (function () {
+        var t0 = Date.now();
+        var L = (window.__bootLog = window.__bootLog || []);
+        function log(m) {
+          L.push('[' + ((Date.now() - t0) / 1000).toFixed(2) + 's] ' + m);
+          try { console.info(m); } catch (e) {}
+          var el = document.getElementById('boot-log');
+          if (el) el.textContent = L.slice(-10).join('\n');
+        }
+        var nativeMaps = !!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'));
+        window.__noImportMaps = !nativeMaps;
+        log('[BOOT] ' + navigator.userAgent);
+        log('[BOOT] import maps ' + (nativeMaps ? 'yes' : 'NO -> polyfill') + ' · WebAssembly ' + (typeof WebAssembly === 'object' ? 'yes' : 'NO') +
+          ' · CPU ' + (navigator.hardwareConcurrency || '?') + ' · memory ' + (navigator.deviceMemory ? navigator.deviceMemory + ' GB' : '?'));
+        var failed = false;
+        function fatal(stage, msg) {
+          if (window.__bootStarted || failed) return;
+          failed = true;
+          log('[BOOT] FAILED at ' + stage + ': ' + msg);
+          (function show() {
+            var box = document.getElementById('boot-error');
+            if (!box) return setTimeout(show, 100);
+            document.getElementById('be-stage').textContent = '실패한 단계: ' + stage;
+            document.getElementById('be-msg').textContent = msg;
+            document.getElementById('be-log').textContent = L.join('\n');
+            document.getElementById('be-retry').onclick = function () { location.reload(); };
+            document.getElementById('be-reload').onclick = function () { location.reload(); };
+            document.getElementById('be-copy').onclick = function () { try { navigator.clipboard.writeText(L.join('\n')); } catch (e) {} };
+            var t = document.getElementById('loading-text');
+            if (t) t.textContent = '시작하지 못했습니다';
+            box.className = '';
+          })();
+        }
+        window.__bootFatal = fatal;
+        if (!nativeMaps) {
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://cdn.jsdelivr.net/npm/es-module-shims@2.8.1/dist/es-module-shims.js';
+          s.onload = function () { log('[BOOT] import-map polyfill loaded (es-module-shims)'); };
+          s.onerror = function () { fatal('게임 코드 (import map)', '이 브라우저는 import map을 지원하지 않고, 보완 스크립트도 받지 못했습니다. iOS를 16.4 이상으로 업데이트하거나 네트워크를 확인해 주세요.'); };
+          document.head.appendChild(s);
+        }
+        window.addEventListener('error', function (e) {
+          if (window.__bootStarted) return;
+          var t = e.target;
+          if (t && t !== window && t.tagName) {
+            log('[BOOT] could not load ' + (t.src || t.href || t.tagName));
+            if (t.tagName === 'SCRIPT' && nativeMaps) fatal('게임 코드 다운로드', '게임 코드(' + (t.src || 'module') + ')를 불러오지 못했습니다. 네트워크, 콘텐츠 차단기, cdn.jsdelivr.net 접속을 확인해 주세요.');
+            return;
+          }
+          var m = e.message || (e.error && e.error.message) || String(e.error);
+          log('[BOOT] script error: ' + m);
+          // without native import maps the first (native) module load is expected to fail; the polyfill reloads it
+          if (nativeMaps) fatal('게임 코드 실행', m);
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          if (!window.__bootStarted) log('[BOOT] unhandled rejection: ' + (e.reason && (e.reason.message || e.reason)));
+        });
+        setTimeout(function () { if (!window.__bootStarted) log('[BOOT] game code still downloading after 20 s…'); }, 20000);
+        setTimeout(function () { if (!window.__bootStarted) fatal('게임 코드 다운로드', '게임 코드가 60초 안에 시작되지 않았습니다 (네트워크가 느리거나 막혀 있음).'); }, 60000);
+      })();
+    </script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+          "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/+esm"
+        }
+      }
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A7%B8%3C/text%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div id="hud-wallet" class="panel">
+        <div class="wallet-row">
+          <span class="coin-icon"></span>
+          <span class="label">보유 코인</span>
+          <span id="hud-coins" class="value">0</span>
+        </div>
+        <div class="wallet-row small">
+          <span class="label">뽑기 비용</span>
+          <span id="hud-cost" class="value">0</span>
+        </div>
+      </div>
+
+      <div id="hud-status" class="panel">
+        <div><span class="label">시점</span> <span id="hud-view">1인칭</span></div>
+        <div><span class="label">그래픽</span> <span id="hud-quality">높음</span></div>
+        <div><span class="label">해상도</span> <span id="hud-res">자동</span></div>
+        <div id="hud-mini-collection" class="mini-collection"></div>
+      </div>
+
+      <div id="crosshair"></div>
+      <div id="prompt" class="hidden"></div>
+
+      <div id="machine-panel" class="panel hidden">
+        <div class="machine-title" id="machine-name">CLAW</div>
+        <div class="machine-grid">
+          <div><span class="label">크레딧</span><span id="machine-credit" class="value">0</span></div>
+          <div><span class="label">남은 시간</span><span id="machine-timer" class="value">--</span></div>
+        </div>
+        <div id="machine-state" class="machine-state">코인을 넣어 주세요</div>
+        <div class="machine-keys">
+          <div><kbd>C</kbd> 코인 투입</div>
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 방향키 집게 이동</div>
+          <div><kbd>Space</kbd> 집게 내리기</div>
+          <div><kbd>F</kbd> 카메라 (정면/측면/위)</div>
+          <div><kbd>E</kbd> 기계에서 나오기</div>
+        </div>
+      </div>
+
+      <div id="help-panel" class="panel">
+        <div class="help-title">조작 방법 <span class="muted">(H로 숨기기)</span></div>
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 이동 · <kbd>Shift</kbd> 달리기</div>
+        <div><kbd>마우스</kbd> 시점 회전</div>
+        <div><kbd>F</kbd> 1인칭 / 3인칭 전환</div>
+        <div><kbd>E</kbd> 기계 이용 / 코인 교환기</div>
+        <div><kbd>Tab</kbd> 획득한 인형 · <kbd>K</kbd> 열쇠 보관함</div>
+        <div><kbd>G</kbd> 그래픽 · <kbd>R</kbd> 해상도 · <kbd>P</kbd> 성능</div>
+        <div><kbd>B</kbd> 배경음악 · <kbd>M</kbd> 전체 소리 · <kbd>T</kbd> 집게 테스트</div>
+        <div><kbd>N</kbd> 공원 시간 +1시간 (공원은 정문 밖)</div>
+      </div>
+
+      <div id="toasts"></div>
+      <div id="perf-panel" class="panel hidden">
+        <canvas id="perf-graph" width="240" height="44"></canvas>
+        <pre id="perf-text">측정 중…</pre>
+      </div>
+      <div id="fps-badge" class="hidden">-- FPS</div>
+      <div id="bench-status" class="hidden"></div>
+
+      <div id="quick-buttons">
+        <button id="btn-keys" class="qbtn" title="열쇠 보관함 · 도감 (K)">🔑 열쇠 0</button>
+        <button id="btn-music" class="qbtn" title="배경음악 켜기/끄기 (B)">🎵 음악 켬</button>
+        <button id="btn-settings" class="qbtn" title="소리 · 테스트">⚙️ 설정</button>
+      </div>
+
+  <div id="perf-suggest" class="hidden" style="position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:60;max-width:min(92vw,440px);padding:14px 16px;border-radius:14px;background:rgba(20,18,34,0.92);color:#fff;font-size:14px;line-height:1.4;box-shadow:0 8px 30px rgba(0,0,0,0.45)">
+      <div id="perf-suggest-text" style="margin-bottom:10px"></div>
+      <div class="settings-row" style="flex-wrap:wrap;gap:6px"><button id="perf-res" class="sbtn">해상도 85%</button><button id="perf-30" class="sbtn">30 FPS 고정</button><button id="perf-medium" class="sbtn">그래픽 중간</button><button id="perf-keep" class="sbtn">그대로 두기</button></div>
+    </div>
+        <div id="settings-panel" class="panel hidden">
+        <div class="settings-title">소리 설정</div>
+        <label class="slider-row"><span>배경음악</span><input id="vol-bgm" type="range" min="0" max="1" step="0.05" /><span id="vol-bgm-val"></span></label>
+        <label class="slider-row"><span>효과음</span><input id="vol-sfx" type="range" min="0" max="1" step="0.05" /><span id="vol-sfx-val"></span></label>
+        <label class="slider-row"><span>물소리</span><input id="vol-water" type="range" min="0" max="1" step="0.05" /><span id="vol-water-val"></span></label>
+        <label class="slider-row"><span>바람소리</span><input id="vol-wind" type="range" min="0" max="1" step="0.05" /><span id="vol-wind-val"></span></label>
+        <label class="slider-row"><span>분수 소리</span><input id="vol-fountain" type="range" min="0" max="1" step="0.05" /><span id="vol-fountain-val"></span></label>
+        <div class="settings-row">
+          <button id="set-music" class="sbtn">배경음악 끄기</button>
+          <button id="set-nature" class="sbtn">자연 소리 끄기</button>
+          <button id="set-test" class="sbtn">🧪 집게 테스트</button>
+        </div>
+        <div class="settings-row">
+          <button id="set-gfx" class="sbtn">그래픽 품질</button>
+          <button id="set-perf" class="sbtn">성능 표시</button>
+          <button id="set-fps" class="sbtn">FPS 표시</button>
+          <button id="set-vibrate" class="sbtn">진동 끄기</button>
+        </div>
+        <div class="settings-title">화면</div>
+        <label class="slider-row"><span>그래픽</span><select id="set-quality" class="sel"><option value="auto">자동</option><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option><option value="custom">사용자 지정</option></select><span id="set-quality-info"></span></label>
+        <label class="slider-row"><span>프레임</span><select id="set-fps-cap" class="sel"><option value="0">제한 없음</option><option value="60">60 FPS</option><option value="30">30 FPS (배터리·발열)</option></select><span></span></label>
+        <div id="gfx-custom" class="hidden">
+          <label class="slider-row"><span>기본 수준</span><select id="gfx-base" class="sel"><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option></select><span></span></label>
+          <div class="settings-row"><button id="gfx-shadows" class="sbtn">그림자</button><button id="gfx-mirror" class="sbtn">바닥 반사</button><button id="gfx-water" class="sbtn">호수 반사</button></div>
+          <div class="settings-row"><button id="gfx-ao" class="sbtn">주변 차폐</button><button id="gfx-bloom" class="sbtn">빛 번짐</button></div>
+        </div>
+        <label class="slider-row"><span>빛 번짐</span><select id="set-bloom" class="sel"><option value="off">끔</option><option value="low">약하게</option><option value="normal" selected>보통</option><option value="high">강하게</option></select><span></span></label>
+        <label class="slider-row"><span>톤 매핑</span><select id="set-tone" class="sel"><option value="aces" selected>ACES (대비)</option><option value="agx">AgX (밝은 곳 디테일)</option><option value="neutral">Neutral (원색)</option></select><span></span></label>
+        <label class="slider-row"><span>1인칭 흔들림</span><select id="set-bob" class="sel"><option value="0">없음</option><option value="1" selected>약하게</option><option value="1.6">보통</option></select><span></span></label>
+        <div class="settings-title">함께하기</div>
+        <label class="slider-row"><span>내 이름</span><input id="mp-name" class="sel" maxlength="16" autocomplete="off" /><span></span></label>
+        <div id="mp-status" class="muted">혼자 플레이 중</div>
+        <div class="settings-title">캐릭터</div>
+        <div id="char-status" class="muted">캐릭터 준비 중…</div>
+        <div class="settings-row">
+          <label class="sbtn file-btn">캐릭터 GLB 불러오기<input id="char-file" type="file" accept=".glb,model/gltf-binary" hidden /></label>
+          <button id="char-default" class="sbtn">기본 캐릭터</button>
+        </div>
+        <button id="set-close" class="sbtn wide">닫기</button>
+      </div>
+
+      <div id="test-panel" class="panel hidden">
+        <div class="settings-title">🧪 집게 물리 테스트 <span class="muted">(T)</span></div>
+        <label class="slider-row"><span>기계</span><select id="test-machine" class="sel"><option value="standard">LUCKY CLAW (인형)</option><option value="key">MINI KEY (열쇠)</option></select><span></span></label>
+        <label class="slider-row"><span>파지 반복</span><select id="test-repeat" class="sel"><option value="4">상황당 4회 (24회)</option><option value="10">상황당 10회 (60회)</option></select><span></span></label>
+        <label class="slider-row"><span>닫힘 토크</span><input id="test-grab" type="range" min="0.05" max="0.6" step="0.01" /><span id="test-grab-val"></span></label>
+        <label class="slider-row"><span>마찰</span><input id="test-carry" type="range" min="0.3" max="1.5" step="0.05" /><span id="test-carry-val"></span></label>
+        <pre id="test-output"></pre>
+        <div class="settings-row">
+          <button id="test-run" class="sbtn">상황별 테스트</button>
+          <button id="test-loop" class="sbtn">연속 20회</button>
+          <button id="test-grip" class="sbtn">✊ 파지 테스트</button>
+          <button id="test-hard" class="sbtn">🎯 하드 160회</button>
+          <button id="test-chute" class="sbtn">🕳️ 배출구 앞 파지</button>
+          <button id="test-move" class="sbtn">🏃 이동 성능 (전/후)</button>
+          <button id="test-copy" class="sbtn">결과 복사</button>
+          <button id="test-close" class="sbtn">닫기</button>
+        </div>
+      </div>
+
+      <div id="key-panel" class="panel hidden">
+        <div class="settings-title">🔑 열쇠 보관함 <span class="muted">(K)</span></div>
+        <div class="key-tabs">
+          <button class="ktab active" data-tab="bag">보관함</button>
+          <button class="ktab" data-tab="dex">열쇠 도감</button>
+          <button class="ktab" data-tab="reward">보상 도감</button>
+        </div>
+        <div id="key-hint" class="muted"></div>
+        <div id="key-list" class="key-list"></div>
+        <button id="key-close" class="sbtn wide">닫기</button>
+      </div>
+
+      <div id="reward-modal" class="hidden">
+        <div class="reward-card">
+          <div class="reward-rays"></div>
+          <div id="reward-icon">🎁</div>
+          <div id="reward-title">보상 상자 오픈!</div>
+          <div id="reward-desc"></div>
+          <button id="reward-ok" class="sbtn">확인</button>
+        </div>
+      </div>
+
+      <div id="collection-panel" class="panel hidden">
+        <div class="collection-title">획득한 인형</div>
+        <div id="collection-grid" class="collection-grid"></div>
+        <div class="muted center">Tab을 다시 누르면 닫힙니다</div>
+      </div>
+    </div>
+
+    <!-- Start / pause overlays -->
+    <div id="overlay">
+      <div class="overlay-card">
+        <div class="logo">REAL CLAW <span>ARCADE</span></div>
+        <div class="subtitle">3D 인형뽑기 오락실</div>
+        <div id="loading" class="loading">
+          <div class="bar"><div id="loading-fill"></div></div>
+          <div id="loading-text">게임 코드를 불러오는 중…</div>
+          <pre id="boot-log" class="boot-log"></pre>
+        </div>
+        <button id="start-button" class="start-button hidden">클릭하여 입장</button>
+        <div class="overlay-help">
+          <span><kbd>WASD</kbd> 이동</span>
+          <span><kbd>마우스</kbd> 시점</span>
+          <span><kbd>F</kbd> 시점 전환</span>
+          <span><kbd>E</kbd> 기계 이용</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="pause" class="hidden">
+      <div class="overlay-card small">
+        <div class="pause-title">일시 정지</div>
+        <div>화면을 클릭하면 계속합니다</div>
+      </div>
+    </div>
+
+    <div id="error" class="hidden"></div>
+    <!-- 1.5: start-up failure: stage, reason, log, retry -->
+    <div id="boot-error" class="hidden">
+      <div class="be-card">
+        <div class="be-title">게임을 시작하지 못했습니다</div>
+        <div id="be-stage" class="be-stage"></div>
+        <div id="be-msg" class="be-msg"></div>
+        <pre id="be-log" class="be-log"></pre>
+        <div class="be-buttons">
+          <button id="be-retry" class="sbtn">다시 시도</button>
+          <button id="be-reload" class="sbtn">새로고침</button>
+          <button id="be-copy" class="sbtn">로그 복사</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
