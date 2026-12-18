@@ -189,6 +189,15 @@ export class Renderer {
       pass.updateGtaoMaterial({ radius: A.radius, thickness: A.thickness, samples: A.samples, distanceExponent: 1, scale: 1 });
       pass.updatePdMaterial({ samples: 12, rings: 2, radius: 6 });
       pass.blendIntensity = A.intensity;
+      // GPU 1.0: half-resolution AO on touch devices (its own targets only; depth and the blend stay full size)
+      const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+      this.aoScale = coarse ? (A.touchScale ?? 1) : 1;
+      if (this.aoScale < 1) {
+        const k = this.aoScale;
+        const setSize = pass.setSize.bind(pass);
+        pass.setSize = (w, h) => setSize(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)));
+        pass.setSize(size.x, size.y);
+      }
       const render = pass.render.bind(pass);
       pass.render = (renderer, writeBuffer, readBuffer, ...rest) => {
         if (readBuffer.depthTexture && pass.depthTexture !== readBuffer.depthTexture) swap(readBuffer.depthTexture);

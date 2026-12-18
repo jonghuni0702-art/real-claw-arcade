@@ -117,6 +117,11 @@ export class HUD {
    * time split (game logic, Rapier step, scene update, render), physics and
    * rendering counters. `collect` gathers the counters only when needed.
    */
+  /** GPU 1.0: is the performance panel open (GPU timing runs only then)? */
+  get perfOpen() {
+    return !!this.perf && !this.perf.classList.contains('hidden');
+  }
+
   updatePerf(dt, collect) {
     const ms = dt * 1000;
     this.frameTimes[this.frameIdx] = ms;
@@ -156,11 +161,52 @@ export class HUD {
       `충돌검사 ${s.kccPerSec.toFixed(0)}/s · 카메라 레이 ${s.raysPerSec.toFixed(0)}/s · 생략한 물리 스텝 ${s.skippedPerSec.toFixed(0)}/s · 해상도 변경 ${s.resizes}회\n` +
       `드로우콜 ${r.calls} · 삼각형 ${(r.triangles / 1000).toFixed(0)}k\n` +
       `텍스처 ${mem.textures} (절차 ${s.texCount}개 ≈${s.texMB.toFixed(1)} MB) · 지오메트리 ${mem.geometries}\n` +
-      `품질 ${s.quality} · 해상도 ${s.res}`;
+      `품질 ${s.quality} · 해상도 ${s.res} · AO ${s.ao}${s.idle ? ' · 대기 절전 중(30 FPS)' : ''}\n` +
+      this._gpuLines(s, fps);
+    this.lastPerf = { s, fps, low, worst: 1 / Math.max(1e-6, this.perfWorst) };
     this._drawGraph();
     this.perfAcc = 0;
     this.perfFrames = 0;
     this.perfWorst = 0;
+  }
+
+  /** GPU 1.0: GPU / WebGL lines and a CPU-or-GPU verdict, with its grounds. */
+  _gpuLines(s, fps) {
+    const g = s.gpu || {};
+    const frame = 1000 / Math.max(1, fps);
+    const cpu = s.logicMs + s.stepMs + s.sceneMs + s.renderMs;
+    const accel = g.hardware === true ? '하드웨어 가속' : g.hardware === false ? '⚠ 소프트웨어 렌더링 (GPU 미사용)' : '가속 여부 확인 불가';
+    const gpuMs = typeof s.gpuMs === 'number' ? `${s.gpuMs.toFixed(2)} ms` : '측정 불가 (이 브라우저는 GPU 타이머 미지원)';
+    let verdict;
+    if (typeof s.gpuMs === 'number') {
+      const top = Math.max(cpu, s.gpuMs);
+      verdict = frame < 18 && top < 14 ? '여유 (화면 주사율 한도)' : s.gpuMs > cpu ? `GPU 병목 (GPU ${s.gpuMs.toFixed(1)} > CPU ${cpu.toFixed(1)} ms)` : `CPU 병목 (CPU ${cpu.toFixed(1)} ≥ GPU ${s.gpuMs.toFixed(1)} ms)`;
+    } else if (frame < 18) verdict = '여유 (화면 주사율 한도)';
+    else if (cpu > frame * 0.75) verdict = `CPU 병목 추정 (CPU ${cpu.toFixed(1)} / 프레임 ${frame.toFixed(1)} ms)`;
+    else verdict = `GPU 병목 추정 (CPU ${cpu.toFixed(1)} ms뿐인데 프레임 ${frame.toFixed(1)} ms)`;
+    return (
+      `엔진 ${g.engine || '?'} · ${g.api || 'WebGL'} ${g.webgl || '?'}${g.lost ? ' · ⚠ 컨텍스트 손실' : ''}\n` +
+      `GPU ${g.renderer || '알 수 없음'}${g.named ? '' : ' (브라우저가 이름을 숨김)'} · ${accel}\n` +
+      `GPU 시간 ${gpuMs} · CPU 합계 ${cpu.toFixed(2)} ms\n` +
+      (s.parkMs !== null && s.parkMs !== undefined ? `공원 갱신 ${s.parkMs.toFixed(2)} ms (반사 ${(s.reflMs || 0).toFixed(2)} ms)\n` : '') +
+      `판정: ${verdict}`
+    );
+  }
+
+  /** GPU 1.0: the panel's numbers as text (copied with the 진단 복사 button). */
+  perfReport(extra = '') {
+    const p = this.lastPerf;
+    if (!p) return '측정 중…';
+    const g = p.s.gpu || {};
+    return [
+      `REAL CLAW ARCADE 성능 진단 · ${new Date().toLocaleString()}`,
+      `기기 ${navigator.userAgent}`,
+      `화면 ${screen.width}×${screen.height} @${devicePixelRatio} · 렌더 해상도 ${p.s.res}`,
+      `GPU ${g.vendor || '?'} / ${g.renderer || '?'} · WebGL ${g.webgl} (${g.version}) · 가속 ${g.hardware === true ? '하드웨어' : g.hardware === false ? '소프트웨어' : '확인 불가'} · caveat ${g.caveat} · AA ${g.antialias} · power ${g.powerPreference} · 타이머 ${g.timerQuery} · 병렬 컴파일 ${g.parallelCompile}`,
+      `FPS ${p.fps.toFixed(1)} · 1% 최저 ${p.low.toFixed(1)} · 최악 ${p.worst.toFixed(1)}`,
+      this.perfText.textContent,
+      extra,
+    ].join('\n');
   }
 
   _drawGraph() {

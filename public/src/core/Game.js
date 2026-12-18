@@ -1,3 +1,4 @@
+import { gpuInfo, GpuTimer } from '../graphics/GpuProbe.js';
 import * as THREE from 'three';
 import { MACHINE_LIGHT } from '../machineLighting.js';
 import { ECONOMY, PLAYER, PLUSH, GRAPHICS, PERF } from '../config.js';
@@ -331,10 +332,24 @@ export class Game {
     if (!this.noPark) setTimeout(() => this.park.state === 'idle' && this._loadPark(), 1200);
     this.hud.show();
     this.clock.start();
+    // GPU 1.0 power saving: after 2 minutes without any input while walking around, draw at most
+    // 30 frames a second until the next touch / key (settings: 대기 중 절전). A hidden page draws
+    // nothing (the browser stops animation frames) and its sound is paused.
+    this.lastInputAt = performance.now();
+    const touched = () => (this.lastInputAt = performance.now());
+    for (const ev of ['pointerdown', 'pointermove', 'keydown', 'touchstart', 'wheel']) window.addEventListener(ev, touched, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      const ctx = this.sound?.ctx;
+      if (!ctx) return;
+      if (document.hidden) ctx.suspend?.().catch(() => {});
+      else ctx.resume?.().catch(() => {});
+    });
     const loop = (now) => {
       requestAnimationFrame(loop);
       // frame-rate cap chosen in the settings (0 = the display's rate)
-      if (this.fpsCap && now - this._lastFrameAt < 1000 / this.fpsCap - 2) return;
+      this.idleSaving = this.idleSaver !== false && this.mode === 'walk' && now - this.lastInputAt > 120000;
+      const cap = this.idleSaving ? Math.min(this.fpsCap || 30, 30) : this.fpsCap;
+      if (cap && now - this._lastFrameAt < 1000 / cap - 2) return;
       this._lastFrameAt = now;
       const dt = Math.min(this.clock.getDelta(), 0.1);
       this.update(dt);
@@ -1140,6 +1155,11 @@ export class Game {
     const testing = this.test.running;
     const simDt = testing ? dt * 2.5 : dt;
     const t0 = performance.now();
+    // GPU 1.0: GPU time of everything this frame submits (only while the performance panel is open)
+    if (this.hud.perfOpen && !this.gpuTimer) this.gpuTimer = new GpuTimer(this.renderer.renderer);
+    const gpuOn = this.hud.perfOpen && this.gpuTimer?.supported;
+    if (!gpuOn && this.gpuTimer?.pending.length) this.gpuTimer.reset();
+    if (gpuOn) this.gpuTimer.begin();
     this.physics.update(
       simDt,
       (fdt) => {
@@ -1264,6 +1284,10 @@ export class Game {
     this.net?.update(dt); // MULTI 1.0: publish our player, move the others
     const t2 = performance.now();
     this.renderer.render();
+    if (gpuOn) {
+      this.gpuTimer.end();
+      this.gpuTimer.poll();
+    }
     const t3 = performance.now();
     inp.endFrame();
     const T = this.timings;
@@ -1342,6 +1366,15 @@ export class Game {
       resizes: this.renderer.resizes,
     };
     this._perfLast = { t: now, kcc: this.player.kccCalls, rays: this.cameraRig.rayCasts, bytes: uploadStats.bytes, skipped: this.physics.skippedSteps };
+    // GPU 1.0: GPU name / hardware or software, GPU time, the park's own per-frame work
+    if (!this.gpuInfo) this.gpuInfo = gpuInfo(this.renderer.renderer);
+    const P = this.park;
+    extra.gpu = this.gpuInfo;
+    extra.gpuMs = this.gpuTimer?.supported ? this.gpuTimer.ms : null;
+    extra.parkMs = P?.state === 'ready' ? P.stats.updateMs || 0 : null;
+    extra.reflMs = P?.state === 'ready' ? P.stats.reflMs || 0 : null;
+    extra.ao = this.renderer.aoPass?.enabled ? (this.renderer.aoScale < 1 ? `켜짐 (${Math.round(this.renderer.aoScale * 100)}% 해상도)` : '켜짐') : '꺼짐';
+    extra.idle = this.idleSaving;
     return {
       ...extra,
       physicsMs,

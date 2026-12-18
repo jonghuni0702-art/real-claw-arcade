@@ -119,7 +119,9 @@ export const GRAPHICS = {
   interiorShadowSpots: 1, // 1.4.5: only the nearest one renders a real-time shadow map (mobile)
   reflectionScale: 0.4, // floor mirror resolution relative to the screen
   // 1.5: screen-space ambient occlusion (GTAO) on 'high', from the main depth buffer (no extra scene pass)
-  ao: { radius: 0.35, samples: 12, intensity: 0.85, thickness: 1.0 },
+  // GPU 1.0: touchScale: on touch devices (tablets / phones) the AO is computed at half the render
+  // resolution and blended at full (emulated iPad: AO cost 16-25 % of a frame at full resolution)
+  ao: { radius: 0.35, samples: 12, intensity: 0.85, thickness: 1.0, touchScale: 0.5 },
   // Quality presets (G key): what each level turns on
   presets: {
     // 1.5: high = everything (floor mirror, ambient occlusion, 2048 shadows); lower levels for weak devices

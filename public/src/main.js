@@ -206,6 +206,54 @@ async function afterLoad() {
   capSel.value = String(game.fpsCap);
   game.setFpsCap(game.fpsCap);
   capSel.addEventListener('change', () => game.setFpsCap(Number(capSel.value)));
+  // GPU 1.0: power saving when nobody touches the game for 2 minutes (on by default)
+  const idleSel = $('set-idle-saver');
+  if (idleSel) {
+    let on = true;
+    try {
+      on = localStorage.getItem('rca-idle') !== 'off';
+    } catch (e) {
+      /* storage unavailable */
+    }
+    game.idleSaver = on;
+    idleSel.value = on ? 'on' : 'off';
+    idleSel.addEventListener('change', () => {
+      game.idleSaver = idleSel.value === 'on';
+      try {
+        localStorage.setItem('rca-idle', idleSel.value);
+      } catch (e) {
+        /* storage unavailable */
+      }
+    });
+  }
+  // GPU 1.0: copy the performance panel as text (to send it for a diagnosis)
+  $('perf-copy')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const text = hud.perfReport();
+    const done = () => hud.toast('성능 진단을 복사했어요', 'info', 1.6);
+    const fallback = () => {
+      const t = document.createElement('textarea');
+      t.value = text;
+      t.style.cssText = 'position:fixed;left:0;top:0;width:90vw;height:40vh;z-index:9999;font-size:12px';
+      document.body.appendChild(t);
+      t.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (err) {
+        ok = false;
+      }
+      if (ok) {
+        t.remove();
+        done();
+      } else {
+        hud.toast('길게 눌러 전체 선택 후 복사해 주세요 (바깥을 누르면 닫혀요)', 'info', 3);
+        setTimeout(() => document.addEventListener('pointerdown', (ev) => ev.target !== t && t.remove(), { once: true }), 300);
+      }
+    };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  });
   const perf = $('perf-suggest');
   const closePerf = () => perf.classList.add('hidden');
   game.onPerfSuggest = (why) => {

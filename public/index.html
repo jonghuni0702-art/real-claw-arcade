@@ -143,6 +143,7 @@
       <div id="perf-panel" class="panel hidden">
         <canvas id="perf-graph" width="240" height="44"></canvas>
         <pre id="perf-text">측정 중…</pre>
+        <button id="perf-copy" class="sbtn">📋 진단 복사</button>
       </div>
       <div id="fps-badge" class="hidden">-- FPS</div>
       <div id="bench-status" class="hidden"></div>
@@ -178,6 +179,7 @@
         <div class="settings-title">화면</div>
         <label class="slider-row"><span>그래픽</span><select id="set-quality" class="sel"><option value="auto">자동</option><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option><option value="custom">사용자 지정</option></select><span id="set-quality-info"></span></label>
         <label class="slider-row"><span>프레임</span><select id="set-fps-cap" class="sel"><option value="0">제한 없음</option><option value="60">60 FPS</option><option value="30">30 FPS (배터리·발열)</option></select><span></span></label>
+        <label class="slider-row"><span>대기 중 절전</span><select id="set-idle-saver" class="sel"><option value="on">켜짐 (2분 입력 없으면 30 FPS)</option><option value="off">꺼짐</option></select><span></span></label>
         <div id="gfx-custom" class="hidden">
           <label class="slider-row"><span>기본 수준</span><select id="gfx-base" class="sel"><option value="low">낮음</option><option value="medium">중간</option><option value="high">높음</option></select><span></span></label>
           <div class="settings-row"><button id="gfx-shadows" class="sbtn">그림자</button><button id="gfx-mirror" class="sbtn">바닥 반사</button><button id="gfx-water" class="sbtn">호수 반사</button></div>
